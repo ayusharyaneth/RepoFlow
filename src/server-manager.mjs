@@ -160,6 +160,14 @@ export class ServerManager extends EventEmitter {
     let cmdArgs;
     let spawnShell = false;
     const extraEnv = { ...process.env };
+    if (process.platform === 'win32' && process.execPath) {
+      const nodeDir = path.dirname(process.execPath);
+      const pathKey = Object.keys(extraEnv).find((k) => k.toLowerCase() === 'path') || 'PATH';
+      const currentPath = extraEnv[pathKey] || '';
+      if (!currentPath.toLowerCase().includes(nodeDir.toLowerCase())) {
+        extraEnv[pathKey] = `${nodeDir}${path.delimiter}${currentPath}`;
+      }
+    }
 
     if (detection.customCommand) {
       cmdBin = detection.customCommand;
@@ -174,6 +182,9 @@ export class ServerManager extends EventEmitter {
       cmdBin = resolveExecutable(built.bin);
       cmdArgs = built.args;
       spawnShell = process.platform === 'win32' && cmdBin.endsWith('.cmd');
+      if (spawnShell && cmdBin.includes(' ') && !cmdBin.startsWith('"')) {
+        cmdBin = `"${cmdBin}"`;
+      }
       Object.assign(extraEnv, lanOpts.env);
     }
 
@@ -269,7 +280,8 @@ export class ServerManager extends EventEmitter {
         record.status = 'stopped';
         record.exitCode = code;
         if (!settled) {
-          record.lastError = `Process exited during startup (code ${code}, signal ${signal || 'none'}).`;
+          const tail = record.logs.slice(-5).join(' | ');
+          record.lastError = `Process exited during startup (code ${code}, signal ${signal || 'none'}).${tail ? ` Output: ${tail}` : ''}`;
           finish({
             ok: false,
             error: record.lastError,
