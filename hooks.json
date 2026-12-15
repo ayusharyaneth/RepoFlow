@@ -1,0 +1,11 @@
+{
+  "repoflow-session-start": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "\"C:\\Program Files\\nodejs\\node.exe\" ./hooks/session-start.mjs",
+        "timeout": 10
+      }
+    ]
+  }
+}

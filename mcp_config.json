@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "repoflow_manager": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "${PLUGIN_ROOT}/src/server.mjs",
+        "--data-dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}

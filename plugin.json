@@ -1,0 +1,12 @@
+{
+  "name": "repoflow",
+  "displayName": "RepoFlow",
+  "version": "1.0.0",
+  "description": "Automate local development server management, same-Wi-Fi mobile LAN testing, and safe GitHub synchronization across Antigravity projects.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "/devstart",
+    "/devstart --lan",
+    "/devsync"
+  ]
+}
