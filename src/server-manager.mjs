@@ -5,6 +5,7 @@ import { detectProject, buildRunCommand, buildLanOptions } from './project-detec
 import { isPortOccupied } from './port-utils.mjs';
 import { detectLanAddresses, getLanSecurityNotice } from './lan-detector.mjs';
 import { normalizeWorkspaceKey } from './config.mjs';
+import { inspectGitRepo } from './git-detector.mjs';
 
 const READY_URL_REGEX = /(https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]|\d{1,3}(?:\.\d{1,3}){3}):(\d{2,5}))/i;
 const READY_TEXT_REGEX = /\b(ready in|local:|listening on|started server|server running|compiled successfully)\b/i;
@@ -100,6 +101,19 @@ export class ServerManager extends EventEmitter {
     }
 
     const effective = this.configStore.getEffectiveConfig(resolved);
+    const configuredRepo = effective.project.repoUrl?.trim();
+    if (!configuredRepo) {
+      const gitInfo = await inspectGitRepo(resolved);
+      if (!gitInfo.isGitRepo || !gitInfo.remote?.url) {
+        return {
+          ok: false,
+          repoRequired: true,
+          error:
+            'Repository link is required before starting the local server. Enter a repo link in RepoFlow (/devsetup) or via repoflow_configure_project.',
+        };
+      }
+    }
+
     const detection = detectProject(resolved, {
       ...effective.project,
       ...(options.devCommand ? { devCommand: options.devCommand } : {}),

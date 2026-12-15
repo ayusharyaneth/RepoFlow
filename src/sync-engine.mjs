@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { inspectGitRepo, runGit } from './git-detector.mjs';
+import { configureGitRemote, inspectGitRepo, runGit } from './git-detector.mjs';
 import { evaluateFilesSafety } from './sensitive-check.mjs';
 
 export function formatSyncSuccessReport({
@@ -95,7 +95,37 @@ export class SyncEngine {
 
   async _runSync(workspacePath, options) {
     const effective = this.configStore.getEffectiveConfig(workspacePath);
-    const repoInfo = await inspectGitRepo(workspacePath);
+    let repoInfo = await inspectGitRepo(workspacePath);
+    const configuredRepo = effective.project.repoUrl?.trim();
+
+    if (!configuredRepo && (!repoInfo.isGitRepo || !repoInfo.remote?.url)) {
+      return {
+        ok: false,
+        repoRequired: true,
+        report: formatSyncFailureReport({
+          repoName: path.basename(workspacePath),
+          branch: repoInfo.branch || '(none)',
+          reason: 'No repository link is configured for this workspace.',
+          actionRequired: 'Enter a GitHub repository link in RepoFlow (/devsetup) before synchronizing.',
+        }),
+      };
+    }
+
+    if (configuredRepo && (!repoInfo.isGitRepo || repoInfo.remote?.url !== configuredRepo)) {
+      const remoteUpdate = await configureGitRemote(workspacePath, configuredRepo);
+      if (!remoteUpdate.ok) {
+        return {
+          ok: false,
+          report: formatSyncFailureReport({
+            repoName: path.basename(workspacePath),
+            branch: repoInfo.branch || '(none)',
+            reason: remoteUpdate.error,
+            actionRequired: 'Provide a valid GitHub repository link in RepoFlow (/devsetup).',
+          }),
+        };
+      }
+      repoInfo = await inspectGitRepo(workspacePath);
+    }
 
     if (!repoInfo.isGitRepo) {
       return {

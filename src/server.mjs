@@ -9,7 +9,7 @@ import { SyncEngine } from './sync-engine.mjs';
 import { ChangeMonitor } from './change-monitor.mjs';
 import { detectProject } from './project-detector.mjs';
 import { detectLanAddresses } from './lan-detector.mjs';
-import { inspectGitRepo } from './git-detector.mjs';
+import { configureGitRemote, inspectGitRepo } from './git-detector.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(__dirname, '..');
@@ -130,6 +130,8 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        workspacePath: { type: 'string' },
+        repoUrl: { type: ['string', 'null'] },
         onboardingCompleted: { type: 'boolean' },
         capabilities: {
           type: 'object',
@@ -151,11 +153,12 @@ const TOOLS = [
     name: 'repoflow_configure_project',
     title: 'Configure Project Settings',
     description:
-      'Update per-project settings (devCommand, preferredPort, frameworkOverride, syncMode, githubSyncEnabled, excludedPatterns, commitMessagePrefix).',
+      'Update per-project settings (repoUrl, devCommand, preferredPort, frameworkOverride, syncMode, githubSyncEnabled, excludedPatterns, commitMessagePrefix).',
     inputSchema: {
       type: 'object',
       properties: {
         workspacePath: { type: 'string' },
+        repoUrl: { type: ['string', 'null'] },
         devCommand: { type: ['string', 'null'] },
         preferredPort: { type: ['number', 'null'] },
         frameworkOverride: { type: ['string', 'null'] },
@@ -193,6 +196,7 @@ const TOOLS = [
         lan: { type: 'boolean', description: 'Set true for same-Wi-Fi mobile testing (--lan).' },
         port: { type: 'number', description: 'Optional port override.' },
         devCommand: { type: 'string', description: 'Optional custom development command.' },
+        repoUrl: { type: 'string', description: 'Optional repository link to configure before starting.' },
       },
     },
     _meta: { ui: { visibility: ['app', 'model'] } },
@@ -286,12 +290,24 @@ async function handleToolCall(name, args = {}) {
       if (typeof args.defaultLanMode === 'boolean') patch.defaultLanMode = args.defaultLanMode;
       if (args.notificationsLevel) patch.notifications = { level: args.notificationsLevel };
 
+      let repoResult = null;
+      if (typeof args.repoUrl === 'string' && args.repoUrl.trim()) {
+        repoResult = await configureGitRemote(ws, args.repoUrl);
+        if (!repoResult.ok) {
+          return {
+            content: [{ type: 'text', text: repoResult.error }],
+            isError: true,
+          };
+        }
+        configStore.updateProject(ws, { repoUrl: repoResult.url });
+      }
+
       const updated = configStore.updateGlobal(patch);
       return {
         content: [
           {
             type: 'text',
-            text: `RepoFlow global settings saved. Onboarding completed: ${updated.onboardingCompleted}. Sync mode: ${updated.syncMode}.`,
+            text: `RepoFlow global settings saved. Onboarding completed: ${updated.onboardingCompleted}. Sync mode: ${updated.syncMode}.${repoResult ? ` Repository set to ${repoResult.url}.` : ''}`,
           },
         ],
         structuredContent: { globalConfig: updated },
@@ -300,6 +316,22 @@ async function handleToolCall(name, args = {}) {
 
     case 'repoflow_configure_project': {
       const patch = {};
+      if (Object.prototype.hasOwnProperty.call(args, 'repoUrl')) {
+        const rawUrl = typeof args.repoUrl === 'string' ? args.repoUrl.trim() : '';
+        if (rawUrl) {
+          const remoteRes = await configureGitRemote(ws, rawUrl);
+          if (!remoteRes.ok) {
+            return {
+              content: [{ type: 'text', text: remoteRes.error }],
+              structuredContent: remoteRes,
+              isError: true,
+            };
+          }
+          patch.repoUrl = remoteRes.url;
+        } else {
+          patch.repoUrl = null;
+        }
+      }
       for (const key of [
         'devCommand',
         'preferredPort',
@@ -314,9 +346,17 @@ async function handleToolCall(name, args = {}) {
         }
       }
       const updated = configStore.updateProject(ws, patch);
+      const git = await inspectGitRepo(ws);
       return {
-        content: [{ type: 'text', text: `Project settings updated for ${ws}.` }],
-        structuredContent: { projectConfig: updated },
+        content: [
+          {
+            type: 'text',
+            text: patch.repoUrl
+              ? `Repository updated to ${patch.repoUrl} and project settings saved for ${ws}.`
+              : `Project settings updated for ${ws}.`,
+          },
+        ],
+        structuredContent: { projectConfig: updated, git },
       };
     }
 
@@ -329,6 +369,17 @@ async function handleToolCall(name, args = {}) {
     }
 
     case 'repoflow_start_server': {
+      if (typeof args.repoUrl === 'string' && args.repoUrl.trim()) {
+        const remoteRes = await configureGitRemote(ws, args.repoUrl);
+        if (!remoteRes.ok) {
+          return {
+            content: [{ type: 'text', text: remoteRes.error }],
+            structuredContent: remoteRes,
+            isError: true,
+          };
+        }
+        configStore.updateProject(ws, { repoUrl: remoteRes.url });
+      }
       const effective = configStore.getEffectiveConfig(ws);
       if (!effective.localServerEnabled && !args.lan) {
         return {
@@ -422,6 +473,21 @@ async function handleToolCall(name, args = {}) {
           content: [{ type: 'text', text: stopped ? `Stopped watching ${ws}.` : `Watcher was not active for ${ws}.` }],
           structuredContent: { watching: false },
         };
+      }
+      const effective = configStore.getEffectiveConfig(ws);
+      if (!effective.project.repoUrl?.trim()) {
+        const git = await inspectGitRepo(ws);
+        if (!git.isGitRepo || !git.remote?.url) {
+          return {
+            content: [
+              {
+                type: 'text',
+                text: 'Repository link is required before watching workspace. Enter a repo link in RepoFlow (/devsetup).',
+              },
+            ],
+            isError: true,
+          };
+        }
       }
       const started = changeMonitor.startWatching(ws);
       return {

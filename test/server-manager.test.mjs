@@ -40,6 +40,13 @@ s.listen(port, host, () => {
     const logger = new Logger(dataDir);
     const manager = new ServerManager({ configStore, logger });
 
+    // 0. Start without repo fails
+    const noRepo = await manager.start(projDir, { lan: false, port });
+    assert.equal(noRepo.ok, false);
+    assert.equal(noRepo.repoRequired, true);
+
+    configStore.updateProject(projDir, { repoUrl: 'https://github.com/example/test-http-app.git' });
+
     // 1. Start local server
     const started = await manager.start(projDir, { lan: false, port });
     assert.equal(started.ok, true);

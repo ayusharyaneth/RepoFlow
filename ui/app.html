@@ -296,7 +296,12 @@ container holding the app. Specify either width or maxWidth, and either height o
         </label>
       </div>
 
-      <div class="grid-2" style="margin-top:16px;">
+      <div class="field" style="margin-top:14px;">
+        <label for="onb-repo-url">Target Repository Link (GitHub URL — Required)</label>
+        <input id="onb-repo-url" type="text" placeholder="https://github.com/owner/repo.git" value="${ve(re?.projectConfig?.repoUrl||re?.git?.remote?.url||"")}" />
+      </div>
+
+      <div class="grid-2" style="margin-top:14px;">
         <div class="field">
           <label for="onb-sync-mode">GitHub Sync Mode</label>
           <select id="onb-sync-mode">
@@ -317,7 +322,7 @@ container holding the app. Specify either width or maxWidth, and either height o
         </button>
       </div>
     </div>
-  `}function jR(){if(!re)return'<div class="card"><p class="muted">Loading workspace telemetry...</p></div>';let e=re.detection||{},t=re.server,r=re.git||{},o=re.lan||{},n=re.monitor||{},i=t&&t.status==="running",a=i&&t.lan&&t.lanUrl,s=r.isGitRepo?`${r.remote?.owner?r.remote.owner+"/":""}${r.remote?.repo||"local"}`:"Not a Git repository",c=r.isGitRepo&&r.changes?.length||0;return`
+  `}function jR(){if(!re)return'<div class="card"><p class="muted">Loading workspace telemetry...</p></div>';let e=re.detection||{},t=re.server,r=re.git||{},o=re.lan||{},n=re.monitor||{},i=t&&t.status==="running",a=i&&t.lan&&t.lanUrl,p=re.projectConfig||{},u=p.repoUrl||r.remote?.url||"",l=Boolean(u),s=r.isGitRepo?`${r.remote?.owner?r.remote.owner+"/":""}${r.remote?.repo||"local"}`:"Not a Git repository",c=r.isGitRepo&&r.changes?.length||0;return`
     <div class="summary-strip">
       <div class="stat-pill">
         <span class="stat-label">Workspace</span>
@@ -335,6 +340,18 @@ container holding the app. Specify either width or maxWidth, and either height o
         <span class="stat-label">Pending</span>
         <span class="stat-val">${c} file${c===1?"":"s"}</span>
       </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-header">
+        <span class="section-title">Target Repository</span>
+        <span class="badge ${l?"ok":"neutral"}">${l?"Configured":"Required"}</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input id="dash-repo-url" type="text" placeholder="https://github.com/owner/repo.git" value="${ve(u)}" style="flex:1;min-width:220px;background:var(--color-background-primary,#0f172a);color:var(--color-text-primary,#f8fafc);border:1px solid var(--color-border-primary,rgba(148,163,184,0.28));border-radius:7px;padding:7px 9px;font-size:12px;outline:none;" />
+        <button class="btn primary" id="btn-save-repo" ${se?"disabled":""}>${se==="repo"?"Updating...":l?"Update Repo":"Set Repo"}</button>
+      </div>
+      ${l?"":`<div class="notice" style="background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.35);color:#fca5a5;">Repository link is required. Local server and GitHub sync will not start without a repo link.</div>`}
     </div>
 
     <div class="grid-2">
@@ -368,10 +385,10 @@ container holding the app. Specify either width or maxWidth, and either height o
         ${a?`<div class="notice">Same-Wi-Fi access enabled. Devices on your local network can reach <code>${ve(t.lanUrl)}</code>.</div>`:""}
 
         <div class="actions" style="margin-top:14px;">
-          <button class="btn primary" id="btn-start-local" ${se?"disabled":""}>
+          <button class="btn primary" id="btn-start-local" ${!l||se?"disabled":""}>
             ${se==="start-local"?"Starting...":"Start Local"}
           </button>
-          <button class="btn" id="btn-start-lan" ${se?"disabled":""}>
+          <button class="btn" id="btn-start-lan" ${!l||se?"disabled":""}>
             ${se==="start-lan"?"Starting LAN...":"Start LAN"}
           </button>
           <button class="btn danger" id="btn-stop-srv" ${i&&!se?"":"disabled"}>
@@ -392,13 +409,13 @@ container holding the app. Specify either width or maxWidth, and either height o
         <div class="kv"><span>File Watcher</span><strong>${n.watching?"Active":"Paused"}</strong></div>
 
         <div class="actions" style="margin-top:14px;">
-          <button class="btn primary" id="btn-sync-now" ${r.isGitRepo&&!se?"":"disabled"}>
+          <button class="btn primary" id="btn-sync-now" ${l&&r.isGitRepo&&!se?"":"disabled"}>
             ${se==="sync"?"Syncing...":"Sync Now"}
           </button>
-          <button class="btn" id="btn-preview-sync" ${r.isGitRepo&&!se?"":"disabled"}>
+          <button class="btn" id="btn-preview-sync" ${l&&r.isGitRepo&&!se?"":"disabled"}>
             Preview
           </button>
-          <button class="btn" id="btn-toggle-watch" ${r.isGitRepo&&!se?"":"disabled"}>
+          <button class="btn" id="btn-toggle-watch" ${l&&r.isGitRepo&&!se?"":"disabled"}>
             ${n.watching?"Pause Watch":"Watch"}
           </button>
         </div>
@@ -422,6 +439,10 @@ container holding the app. Specify either width or maxWidth, and either height o
       </div>
 
       <div class="grid-2" style="margin-top:14px;">
+        <div class="field" style="grid-column:1/-1;">
+          <label for="proj-repo-url">Repository Link (GitHub URL)</label>
+          <input id="proj-repo-url" type="text" placeholder="https://github.com/owner/repo.git" value="${ve(e.repoUrl||re?.git?.remote?.url||"")}" />
+        </div>
         <div class="field">
           <label for="proj-cmd">Custom Dev Command</label>
           <input id="proj-cmd" type="text" placeholder="Auto-detected (e.g. npm run dev)" value="${ve(e.devCommand||"")}" />
@@ -478,7 +499,7 @@ container holding the app. Specify either width or maxWidth, and either height o
         ${ot==="onboarding"?OR():ot==="settings"?AR():jR()}
       </main>
     </div>
-  `,UR())}function UR(){document.querySelectorAll("[data-tab]").forEach(e=>{e.addEventListener("click",()=>{ot=e.getAttribute("data-tab"),Zu="",He()})}),document.querySelectorAll("[data-copy]").forEach(e=>{e.addEventListener("click",()=>{Wy(e.getAttribute("data-copy"),"Copied URL")})}),document.getElementById("btn-copy-report")?.addEventListener("click",()=>{Wy(St,"Copied report")}),document.getElementById("btn-refresh")?.addEventListener("click",vt),document.getElementById("btn-save-onboarding")?.addEventListener("click",async()=>{se="onboarding",He();let e={localServer:document.getElementById("cap-local").checked,lanTesting:document.getElementById("cap-lan").checked,githubSync:document.getElementById("cap-sync").checked},t=document.getElementById("onb-sync-mode").value,r=Number(document.getElementById("onb-debounce").value)||15,o=await gt("repoflow_save_onboarding",{onboardingCompleted:!0,capabilities:e,syncMode:t,debounceMs:Math.max(2e3,r*1e3)});se="",o&&!o.isError?(ot="dashboard",xe("Onboarding saved. RepoFlow is active."),await vt()):He()}),document.getElementById("btn-start-local")?.addEventListener("click",async()=>{se="start-local",xe("Starting local development server...");let e=await gt("repoflow_start_server",{workspacePath:re.workspacePath,lan:!1});se="",e&&!e.isError?(St=e.structuredContent?.report||e.content?.[0]?.text||"",xe("Local development server is running."),await vt()):He()}),document.getElementById("btn-start-lan")?.addEventListener("click",async()=>{se="start-lan",xe("Starting LAN-accessible development server...");let e=await gt("repoflow_start_server",{workspacePath:re.workspacePath,lan:!0});se="",e&&!e.isError?(St=e.structuredContent?.report||e.content?.[0]?.text||"",xe("LAN server started. Open the Mobile URL on your phone (same Wi-Fi)."),await vt()):He()}),document.getElementById("btn-stop-srv")?.addEventListener("click",async()=>{se="stop",He();let e=await gt("repoflow_stop_server",{workspacePath:re.workspacePath});se="",e&&!e.isError?(St=e.content?.[0]?.text||"",xe("Development server stopped."),await vt()):He()}),document.getElementById("btn-sync-now")?.addEventListener("click",async()=>{se="sync",xe("Synchronizing changes to GitHub...");let e=await gt("repoflow_sync",{workspacePath:re.workspacePath,dryRun:!1});se="",e?(St=e.structuredContent?.report||e.content?.[0]?.text||"",xe(e.isError?"GitHub sync failed.":"GitHub sync completed.",!!e.isError),await vt()):He()}),document.getElementById("btn-preview-sync")?.addEventListener("click",async()=>{let e=await gt("repoflow_sync",{workspacePath:re.workspacePath,dryRun:!0});e?.structuredContent&&(St=JSON.stringify(e.structuredContent,null,2),xe("Dry-run preview ready."),He())}),document.getElementById("btn-toggle-watch")?.addEventListener("click",async()=>{let e=re?.monitor?.watching?"stop":"start",t=await gt("repoflow_watch_workspace",{workspacePath:re.workspacePath,action:e});t&&!t.isError&&(xe(t.content?.[0]?.text||"Watcher updated."),await vt())}),document.getElementById("btn-save-project")?.addEventListener("click",async()=>{let e=document.getElementById("proj-cmd").value.trim()||null,t=document.getElementById("proj-port").value.trim(),r=t?Number(t):null,o=document.getElementById("proj-sync").value||null,n=document.getElementById("proj-prefix").value.trim(),i=await gt("repoflow_configure_project",{workspacePath:re.workspacePath,devCommand:e,preferredPort:r,syncMode:o,commitMessagePrefix:n});i&&!i.isError&&(xe("Project settings saved."),await vt())}),document.getElementById("btn-reset-all")?.addEventListener("click",async()=>{let e=await gt("repoflow_reset_config",{scope:"all",workspacePath:re.workspacePath});e&&!e.isError&&(ot="onboarding",St="",xe("All configuration reset to defaults."),await vt())})}ga.ontoolresult=e=>{e?.structuredContent&&(re=e.structuredContent,ot=re.globalConfig?.onboardingCompleted?"dashboard":"onboarding",He())};ga.onhostcontextchanged=e=>{e?.theme&&Wg(e.theme),e?.styles?.variables&&Yg(e.styles.variables)};He();await ga.connect();var Vu=ga.getHostContext();Vu?.theme&&Wg(Vu.theme);Vu?.styles?.variables&&Yg(Vu.styles.variables);re||await vt();
+  `,UR())}function UR(){document.querySelectorAll("[data-tab]").forEach(e=>{e.addEventListener("click",()=>{ot=e.getAttribute("data-tab"),Zu="",He()})}),document.querySelectorAll("[data-copy]").forEach(e=>{e.addEventListener("click",()=>{Wy(e.getAttribute("data-copy"),"Copied URL")})}),document.getElementById("btn-copy-report")?.addEventListener("click",()=>{Wy(St,"Copied report")}),document.getElementById("btn-refresh")?.addEventListener("click",vt),document.getElementById("btn-save-onboarding")?.addEventListener("click",async()=>{let u=document.getElementById("onb-repo-url").value.trim();if(!u){xe("Repository link is required to activate RepoFlow.",!0);return}se="onboarding",He();let e={localServer:document.getElementById("cap-local").checked,lanTesting:document.getElementById("cap-lan").checked,githubSync:document.getElementById("cap-sync").checked},t=document.getElementById("onb-sync-mode").value,r=Number(document.getElementById("onb-debounce").value)||15,o=await gt("repoflow_save_onboarding",{workspacePath:re?.workspacePath,repoUrl:u,onboardingCompleted:!0,capabilities:e,syncMode:t,debounceMs:Math.max(2e3,r*1e3)});se="",o&&!o.isError?(ot="dashboard",xe("Onboarding saved. RepoFlow is active."),await vt()):He()}),document.getElementById("btn-save-repo")?.addEventListener("click",async()=>{let e=document.getElementById("dash-repo-url").value.trim();if(!e){xe("Enter a valid repository link.",!0);return}se="repo",He();let t=await gt("repoflow_configure_project",{workspacePath:re.workspacePath,repoUrl:e});se="",t&&!t.isError?(xe(t.content?.[0]?.text||"Repository updated."),await vt()):He()}),document.getElementById("btn-start-local")?.addEventListener("click",async()=>{se="start-local",xe("Starting local development server...");let e=await gt("repoflow_start_server",{workspacePath:re.workspacePath,lan:!1});se="",e&&!e.isError?(St=e.structuredContent?.report||e.content?.[0]?.text||"",xe("Local development server is running."),await vt()):He()}),document.getElementById("btn-start-lan")?.addEventListener("click",async()=>{se="start-lan",xe("Starting LAN-accessible development server...");let e=await gt("repoflow_start_server",{workspacePath:re.workspacePath,lan:!0});se="",e&&!e.isError?(St=e.structuredContent?.report||e.content?.[0]?.text||"",xe("LAN server started. Open the Mobile URL on your phone (same Wi-Fi)."),await vt()):He()}),document.getElementById("btn-stop-srv")?.addEventListener("click",async()=>{se="stop",He();let e=await gt("repoflow_stop_server",{workspacePath:re.workspacePath});se="",e&&!e.isError?(St=e.content?.[0]?.text||"",xe("Development server stopped."),await vt()):He()}),document.getElementById("btn-sync-now")?.addEventListener("click",async()=>{se="sync",xe("Synchronizing changes to GitHub...");let e=await gt("repoflow_sync",{workspacePath:re.workspacePath,dryRun:!1});se="",e?(St=e.structuredContent?.report||e.content?.[0]?.text||"",xe(e.isError?"GitHub sync failed.":"GitHub sync completed.",!!e.isError),await vt()):He()}),document.getElementById("btn-preview-sync")?.addEventListener("click",async()=>{let e=await gt("repoflow_sync",{workspacePath:re.workspacePath,dryRun:!0});e?.structuredContent&&(St=JSON.stringify(e.structuredContent,null,2),xe("Dry-run preview ready."),He())}),document.getElementById("btn-toggle-watch")?.addEventListener("click",async()=>{let e=re?.monitor?.watching?"stop":"start",t=await gt("repoflow_watch_workspace",{workspacePath:re.workspacePath,action:e});t&&!t.isError&&(xe(t.content?.[0]?.text||"Watcher updated."),await vt())}),document.getElementById("btn-save-project")?.addEventListener("click",async()=>{let u=document.getElementById("proj-repo-url").value.trim()||null,e=document.getElementById("proj-cmd").value.trim()||null,t=document.getElementById("proj-port").value.trim(),r=t?Number(t):null,o=document.getElementById("proj-sync").value||null,n=document.getElementById("proj-prefix").value.trim(),i=await gt("repoflow_configure_project",{workspacePath:re.workspacePath,repoUrl:u,devCommand:e,preferredPort:r,syncMode:o,commitMessagePrefix:n});i&&!i.isError&&(xe(i.content?.[0]?.text||"Project settings saved."),await vt())}),document.getElementById("btn-reset-all")?.addEventListener("click",async()=>{let e=await gt("repoflow_reset_config",{scope:"all",workspacePath:re.workspacePath});e&&!e.isError&&(ot="onboarding",St="",xe("All configuration reset to defaults."),await vt())})}ga.ontoolresult=e=>{e?.structuredContent&&(re=e.structuredContent,ot=re.globalConfig?.onboardingCompleted?"dashboard":"onboarding",He())};ga.onhostcontextchanged=e=>{e?.theme&&Wg(e.theme),e?.styles?.variables&&Yg(e.styles.variables)};He();await ga.connect();var Vu=ga.getHostContext();Vu?.theme&&Wg(Vu.theme);Vu?.styles?.variables&&Yg(Vu.styles.variables);re||await vt();
 /*! Bundled license information:
 
 @modelcontextprotocol/client/dist/src-4TMN2cj3.mjs:

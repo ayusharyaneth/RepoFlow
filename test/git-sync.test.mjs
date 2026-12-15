@@ -6,7 +6,7 @@ import path from 'node:path';
 import { ConfigStore } from '../src/config.mjs';
 import { Logger } from '../src/logger.mjs';
 import { SyncEngine } from '../src/sync-engine.mjs';
-import { runGit } from '../src/git-detector.mjs';
+import { configureGitRemote, inspectGitRepo, runGit } from '../src/git-detector.mjs';
 
 async function setupGitRepoWithBareRemote(tmpRoot) {
   const bareDir = path.join(tmpRoot, 'remote.git');
@@ -86,6 +86,38 @@ test('SyncEngine handles clean repo, add/modify/delete, secrets, ignored files, 
     assert.equal(behindRes.ok, false);
     assert.equal(behindRes.remoteAdvanced, true);
     assert.ok(behindRes.report.includes('Remote branch contains commits not present locally.'));
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('SyncEngine requires repo link and configureGitRemote updates origin', async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'repoflow-repo-req-'));
+  const dataDir = path.join(tmpRoot, 'data');
+  const projDir = path.join(tmpRoot, 'proj');
+  fs.mkdirSync(projDir);
+
+  try {
+    const configStore = new ConfigStore(dataDir);
+    const logger = new Logger(dataDir);
+    const engine = new SyncEngine({ configStore, logger });
+
+    const missing = await engine.sync(projDir);
+    assert.equal(missing.ok, false);
+    assert.equal(missing.repoRequired, true);
+
+    const bad = await configureGitRemote(projDir, 'not-a-url');
+    assert.equal(bad.ok, false);
+
+    const set1 = await configureGitRemote(projDir, 'https://github.com/example/first-repo.git');
+    assert.equal(set1.ok, true);
+    assert.equal(set1.initialized, true);
+
+    const set2 = await configureGitRemote(projDir, 'https://github.com/example/second-repo.git');
+    assert.equal(set2.ok, true);
+    const info = await inspectGitRepo(projDir);
+    assert.equal(info.isGitRepo, true);
+    assert.equal(info.remote?.url, 'https://github.com/example/second-repo.git');
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

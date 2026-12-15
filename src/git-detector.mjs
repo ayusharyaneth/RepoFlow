@@ -202,3 +202,57 @@ export async function inspectGitRepo(workspacePath) {
     changes,
   };
 }
+
+export async function configureGitRemote(workspacePath, repoUrl) {
+  const trimmed = typeof repoUrl === 'string' ? repoUrl.trim() : '';
+  if (!trimmed) {
+    return { ok: false, error: 'Repository link cannot be empty.' };
+  }
+
+  const parsed = parseGitHubRemote(trimmed);
+  if (!parsed) {
+    return {
+      ok: false,
+      error: 'Invalid repository link. Use an HTTPS or SSH Git URL (e.g. https://github.com/owner/repo.git).',
+    };
+  }
+
+  let initialized = false;
+  const topRes = await runGit(workspacePath, ['rev-parse', '--show-toplevel']);
+  let repoRoot = topRes.ok && topRes.stdout ? topRes.stdout.trim() : null;
+
+  if (!repoRoot) {
+    let initRes = await runGit(workspacePath, ['init', '-b', 'main']);
+    if (!initRes.ok) {
+      initRes = await runGit(workspacePath, ['init']);
+    }
+    if (!initRes.ok) {
+      return {
+        ok: false,
+        error: `Failed to initialize Git repository: ${initRes.stderr || initRes.stdout}`,
+      };
+    }
+    initialized = true;
+    repoRoot = workspacePath;
+  }
+
+  const existingOrigin = await runGit(repoRoot, ['remote', 'get-url', 'origin']);
+  const remoteRes = existingOrigin.ok
+    ? await runGit(repoRoot, ['remote', 'set-url', 'origin', trimmed])
+    : await runGit(repoRoot, ['remote', 'add', 'origin', trimmed]);
+
+  if (!remoteRes.ok) {
+    return {
+      ok: false,
+      error: `Failed to update Git remote: ${remoteRes.stderr || remoteRes.stdout}`,
+    };
+  }
+
+  return {
+    ok: true,
+    repoRoot,
+    url: trimmed,
+    parsed,
+    initialized,
+  };
+}

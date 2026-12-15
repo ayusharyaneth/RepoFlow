@@ -20,6 +20,7 @@ export const DEFAULT_GLOBAL_CONFIG = {
 };
 
 export const DEFAULT_PROJECT_CONFIG = {
+  repoUrl: null,
   devCommand: null,
   preferredPort: null,
   frameworkOverride: null,
