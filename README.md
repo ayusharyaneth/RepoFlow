@@ -69,20 +69,23 @@ RepoFlow supports three synchronization modes, configurable globally during onbo
 
 ## 📦 Installation
 
-### Local Plugin Install (Windows)
-Clone this repository directly into your Antigravity plugins directory:
+### Official CLI Install (Windows PowerShell)
+Clone the repository to a temporary folder and install it with the official `agy plugin install` command:
 
 ```powershell
-git clone https://github.com/ayusharyaneth/RepoFlow.git "$env:USERPROFILE\.gemini\config\plugins\repoflow"
+$tmp = Join-Path $env:TEMP "repoflow"
+git clone https://github.com/ayusharyaneth/RepoFlow.git $tmp
+agy plugin install $tmp
+Remove-Item $tmp -Recurse -Force
 ```
 
-Verify that Antigravity's plugin loader sees it:
+Verify that Antigravity registered the plugin:
 
 ```powershell
 agy plugin list
 ```
 
-> **Note:** Antigravity's Language Server discovers the cloned plugin automatically, but the desktop **Plugins** UI caches the installed list. If **RepoFlow** does not appear in the UI right away, refresh the UI or restart Antigravity.
+> **Important:** Antigravity's desktop **Plugins** UI caches the installed plugins list when the app starts. After installing a new local plugin, **restart Antigravity** (or refresh the UI) for **RepoFlow** to appear under **Plugins > Installed**.
 
 Validate the plugin manifest and components with the Antigravity CLI:
 
