@@ -76,6 +76,14 @@ Clone this repository directly into your Antigravity plugins directory:
 git clone https://github.com/ayusharyaneth/RepoFlow.git "$env:USERPROFILE\.gemini\config\plugins\repoflow"
 ```
 
+Verify that Antigravity's plugin loader sees it:
+
+```powershell
+agy plugin list
+```
+
+> **Note:** Antigravity's Language Server discovers the cloned plugin automatically, but the desktop **Plugins** UI caches the installed list. If **RepoFlow** does not appear in the UI right away, refresh the UI or restart Antigravity.
+
 Validate the plugin manifest and components with the Antigravity CLI:
 
 ```powershell
