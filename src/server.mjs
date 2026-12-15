@@ -44,10 +44,22 @@ function readDashboardHtml() {
 
 function resolveWorkspacePath(inputPath) {
   if (inputPath && typeof inputPath === 'string' && inputPath.trim()) {
-    return path.resolve(inputPath.trim());
+    const resolved = path.resolve(inputPath.trim());
+    if (resolved.toLowerCase() !== PLUGIN_ROOT.toLowerCase()) {
+      configStore.setLastWorkspace(resolved);
+    }
+    return resolved;
   }
   if (process.env.ANTIGRAVITY_WORKSPACE_PATH) {
-    return path.resolve(process.env.ANTIGRAVITY_WORKSPACE_PATH);
+    const resolved = path.resolve(process.env.ANTIGRAVITY_WORKSPACE_PATH);
+    if (resolved.toLowerCase() !== PLUGIN_ROOT.toLowerCase()) {
+      configStore.setLastWorkspace(resolved);
+    }
+    return resolved;
+  }
+  const lastWs = configStore.getLastWorkspace();
+  if (lastWs && fs.existsSync(lastWs)) {
+    return lastWs;
   }
   return process.cwd();
 }

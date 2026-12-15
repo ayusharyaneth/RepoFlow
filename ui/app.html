@@ -344,7 +344,10 @@ container holding the app. Specify either width or maxWidth, and either height o
 
     <div class="card" style="margin-bottom:12px;">
       <div class="card-header">
-        <span class="section-title">Target Repository</span>
+        <div>
+          <span class="section-title">Target Repository</span>
+          <div class="muted" style="font-size:11px;word-break:break-all;">${ve(re.workspacePath||"")}</div>
+        </div>
         <span class="badge ${l?"ok":"neutral"}">${l?"Configured":"Required"}</span>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">

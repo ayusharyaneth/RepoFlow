@@ -47,6 +47,7 @@ export class ConfigStore {
     this.dataDir = dataDir;
     this.globalPath = path.join(this.dataDir, 'global.json');
     this.projectsPath = path.join(this.dataDir, 'projects.json');
+    this.activeWorkspacePath = path.join(this.dataDir, 'active-workspace.json');
     fs.mkdirSync(this.dataDir, { recursive: true });
   }
 
@@ -105,6 +106,23 @@ export class ConfigStore {
 
   getAllProjects() {
     return this._readJson(this.projectsPath, {});
+  }
+
+  getLastWorkspace() {
+    const data = this._readJson(this.activeWorkspacePath, {});
+    return typeof data.workspacePath === 'string' && data.workspacePath.trim()
+      ? data.workspacePath.trim()
+      : null;
+  }
+
+  setLastWorkspace(workspacePath) {
+    if (!workspacePath || typeof workspacePath !== 'string' || !workspacePath.trim()) return null;
+    const resolved = path.resolve(workspacePath.trim());
+    this._writeJsonAtomic(this.activeWorkspacePath, {
+      workspacePath: resolved,
+      updatedAt: new Date().toISOString(),
+    });
+    return resolved;
   }
 
   getProject(workspacePath) {

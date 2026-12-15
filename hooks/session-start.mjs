@@ -45,6 +45,18 @@ async function main() {
 
   const workspaces = Array.isArray(input.workspacePaths) ? input.workspacePaths : [];
   const activeWs = workspaces[0] || input.cwd || '';
+  if (activeWs) {
+    try {
+      fs.mkdirSync(dataDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dataDir, 'active-workspace.json'),
+        JSON.stringify({ workspacePath: path.resolve(activeWs), updatedAt: new Date().toISOString() }, null, 2) + '\n',
+        'utf8'
+      );
+    } catch {
+      // Ignore persistence errors in hook
+    }
+  }
   const projects = readJsonSafe(path.join(dataDir, 'projects.json'), {});
   const wsKey = activeWs
     ? process.platform === 'win32'
