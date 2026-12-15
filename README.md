@@ -67,34 +67,6 @@ RepoFlow supports three synchronization modes, configurable globally during onbo
 
 ---
 
-## 🏗️ Architecture
-
-```text
-repoflow/
-├── plugin.json                  # Antigravity plugin manifest & suggested prompts
-├── mcp_config.json              # Stdio MCP server configuration (${PLUGIN_ROOT}, ${PLUGIN_DATA})
-├── hooks.json                   # SessionStart lifecycle hook
-├── hooks/session-start.mjs      # First-run vs returning-user workspace context injector
-├── rules/AGENTS.md              # Command routing & onboarding rules
-├── skills/                      # Progressive-disclosure skills (/devstart, /devstop, /devstatus, /devsync, /devsetup, onboarding)
-├── ui/app.html                  # Self-contained MCP App Control Center (@modelcontextprotocol/ext-apps)
-├── src/
-│   ├── server.mjs               # MCP JSON-RPC 2.0 Stdio server (10 tools + ui:// resource)
-│   ├── config.mjs               # Atomic global & per-project persistence in ${PLUGIN_DATA}
-│   ├── project-detector.mjs     # Framework, lockfile, script, and port detection
-│   ├── server-manager.mjs       # Child process lifecycle, readiness detection & cleanup
-│   ├── lan-detector.mjs         # Private IPv4 interface scoring & LAN security notices
-│   ├── port-utils.mjs           # TCP port occupancy checks
-│   ├── git-detector.mjs         # Repo root, HTTPS/SSH remote, branch & ahead/behind inspection
-│   ├── sensitive-check.mjs      # Secret, binary, and file-size safety scanner
-│   ├── change-monitor.mjs       # Debounced fs.watch workspace monitor
-│   ├── sync-engine.mjs          # Safe staging, commit, push, and structured reporting
-│   └── logger.mjs               # Structured stderr + file logging
-└── test/                        # Node.js built-in test runner suite (node --test)
-```
-
----
-
 ## 📦 Installation
 
 ### Local Plugin Install (Windows)
